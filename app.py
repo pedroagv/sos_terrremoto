@@ -80,41 +80,9 @@ def init_db():
 
     conn.commit()
 
-    # Insertar datos semillas si la base de datos está vacía
-    cursor.execute('SELECT COUNT(*) FROM persons')
-    if cursor.fetchone()[0] == 0:
-        seed_data(cursor)
-        conn.commit()
-
-    conn.close()
-
 def seed_data(cursor):
-    now = datetime.now().isoformat()
-    
-    seed_persons = [
-        ('per_001', 'Carlos Alberto Restrepo Gómez', '1094857210', 'missing', 'Desaparecido', 34, 'Armenia', 'Quindío', 'Barrio Granada, cerca del Parque de la Vida', 4.5422, -75.6664, 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80', 'Vestía camiseta azul de Colombia, jean oscuro y tenis negros.', 'María Restrepo (Hermana)', '+57 310 456 7890', 'Requiere medicación diaria para la hipertensión.', now),
-        ('per_002', 'Lucía Elena Morales Ríos', '41928374', 'safe', 'A salvo en Albergue', 62, 'Calarcá', 'Quindío', 'Albergue Estadio Guillermo Jaramillo', 4.5298, -75.6421, 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80', 'Se encuentra bien de salud, acompañada por su nieta Valentina.', 'Jorge Morales (Hijo)', '+57 312 987 6543', 'Sin heridas graves. Recibió atención primaria.', now),
-        ('per_003', 'Mateo Osorio Zuluaga', '1088321945', 'rescue', 'Requiere Rescate Urgente', 28, 'Pereira', 'Risaralda', 'Edificio Los Alpes, Cra 7 # 21-40, Apto 402', 4.8133, -75.6961, 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80', 'Atrapado en estructura colapsada parcialmente.', 'Lina Zuluaga (Madre)', '+57 300 112 2334', 'Posible fractura en miembro inferior derecho.', now),
-        ('per_004', 'Esperanza Gómez de Pérez', '24982103', 'injured', 'En Hospital / Herido', 71, 'Manizales', 'Caldas', 'Hospital Universitario de Calarcá - Sala Urgencias', 5.0689, -75.5174, 'https://images.unsplash.com/photo-1566492031773-4f4e44671857?auto=format&fit=crop&w=400&q=80', 'Recibiendo atención médica. Estable.', 'Dr. Fernando Silva (Médico)', '+57 318 555 0192', 'Contusión leve y deshidratación.', now),
-        ('per_005', 'Andrés Felipe Caicedo', '1113678901', 'safe', 'A salvo en Casa de Familiar', 22, 'Cali', 'Valle del Cauca', 'Barrio El Peñón', 3.4516, -76.5320, 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80', 'Logré evacuar a tiempo.', 'Andrés Caicedo', '+57 315 777 8899', 'En buen estado físico.', now),
-        ('per_006', 'Sofía Ramírez Hernández', '1098432111', 'missing', 'Desaparecido', 19, 'Bucaramanga', 'Santander', 'Universidad Industrial de Santander (UIS)', 7.1378, -73.1214, 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80', 'Chaqueta roja, morral negro Adidas.', 'Patricia Hernández', '+57 316 222 3344', 'Asmática. Lleva inhalador.', now)
-    ]
-
-    cursor.executemany('''
-        INSERT INTO persons (id, full_name, document_id, type, status_text, age, city, department, last_location, lat, lng, photo, description, contact_name, contact_phone, medical_notes, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ''', seed_persons)
-
-    seed_shelters = [
-        ('sh_001', '[EJEMPLO DEMO] Albergue Temporal Estadio Guillermo Jaramillo', 'Calarcá', 'Quindío', 'Calle 30 con Carrera 24', 4.5298, -75.6421, 450, 280, 'Agua potable, Atención médica, Alimentos, Camas fijas', '+57 (6) 742 1100', 'Disponible (Ejemplo)'),
-        ('sh_002', '[EJEMPLO DEMO] Centro de Acopio y Albergue Colegio Inem', 'Armenia', 'Quindío', 'Av. Bolívar # 22-00', 4.5422, -75.6664, 600, 520, 'Primeros auxilios, Comedor comunitario, Búsqueda de familiares', '+57 (6) 749 3300', 'Casi Lleno (Ejemplo)'),
-        ('sh_003', '[EJEMPLO DEMO] Hospital de Campaña Cruz Roja', 'Pereira', 'Risaralda', 'Plaza de Bolívar, Centro', 4.8133, -75.6961, 200, 140, 'Triage médico, Cirugía menor, Kits de aseo', 'Línea Cruz Roja 132', 'Operativo 24/7 (Ejemplo)')
-    ]
-
-    cursor.executemany('''
-        INSERT INTO shelters (id, name, city, department, address, lat, lng, capacity, occupied, services, contact_phone, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ''', seed_shelters)
+    # La base de datos inicia limpia sin registros simulados
+    pass
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
