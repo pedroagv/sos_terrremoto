@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOS Colombia Terremoto - Red de Búsqueda Sencilla</title>
+  
+  <!-- Hojas de Estilos -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- Alerta de Emergencia -->
+  <div class="alert-bar">
+    <div class="pulse-dot"></div>
+    <span><strong>SOS COLOMBIA TERREMOTO:</strong> Búsqueda y reporte rápido de personas afectadas.</span>
+  </div>
+
+  <!-- Encabezado Mínimo -->
+  <header class="main-header">
+    <div class="header-container">
+      <a href="#" class="logo-group">
+        <div class="logo-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+        <div class="logo-text">
+          <h1>SOS <span>COLOMBIA</span></h1>
+          <p>Localización de Personas</p>
+        </div>
+      </a>
+
+      <!-- Navegación Simplificada (4 pestañas claras) -->
+      <nav class="nav-tabs">
+        <button class="tab-btn active" data-tab="tab-search">
+          <i class="fa-solid fa-magnifying-glass"></i> 1. Buscar Persona
+        </button>
+        <button class="tab-btn" data-tab="tab-safe">
+          <i class="fa-solid fa-shield-heart"></i> 2. Reportar "Estoy Bien"
+        </button>
+        <button class="tab-btn" data-tab="tab-report">
+          <i class="fa-solid fa-user-plus"></i> 3. Buscar a Alguien
+        </button>
+        <button class="tab-btn" data-tab="tab-map">
+          <i class="fa-solid fa-map-location-dot"></i> 4. Mapa & Albergues
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <input type="file" id="inputCsvImport" accept=".csv" style="display: none;">
+        <button class="btn btn-secondary" id="btnImportCSV" title="Importar archivo CSV">
+          <i class="fa-solid fa-file-import"></i> Subir Lista (CSV)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="app-container">
+
+    <!-- PESTAÑA 1: BUSCADOR ULTRASIMPLES -->
+    <section id="tab-search" class="tab-content active">
+      
+      <!-- Botones de Acción Gigantes para Caso de Emergencia -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+        <button class="btn btn-success" onclick="switchTab('tab-safe')" style="padding: 20px; font-size: 1.1rem; justify-content: center; border-radius: var(--radius-lg);">
+          <i class="fa-solid fa-location-dot" style="font-size: 1.5rem;"></i>
+          <span><strong>¡ESTOY BIEN!</strong><br><small style="font-weight: 400; opacity: 0.9;">Enviar mi ubicación a mi familia</small></span>
+        </button>
+        <button class="btn btn-primary" onclick="switchTab('tab-report')" style="padding: 20px; font-size: 1.1rem; justify-content: center; border-radius: var(--radius-lg);">
+          <i class="fa-solid fa-user-plus" style="font-size: 1.5rem;"></i>
+          <span><strong>BUSCAR FAMILIAR</strong><br><small style="font-weight: 400; opacity: 0.9;">Registrar persona desaparecida</small></span>
+        </button>
+      </div>
+
+      <!-- Buscador Directo -->
+      <div class="search-filter-section">
+        <div class="search-input-wrapper">
+          <i class="fa-solid fa-search"></i>
+          <input type="text" id="searchInput" class="search-input" placeholder="¿A quién buscas? Escribe nombre, documento o ciudad...">
+        </div>
+
+        <div class="filters-row">
+          <div class="filter-pills">
+            <button class="filter-btn active" data-filter="all">Ver Todos</button>
+            <button class="filter-btn" data-filter="missing">Desaparecidos</button>
+            <button class="filter-btn" data-filter="safe">A Salvo</button>
+            <button class="filter-btn" data-filter="rescue">Requiere Auxilio</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grilla de Tarjetas -->
+      <div class="cards-grid" id="personsGrid">
+        <!-- Tarjetas dinámicas -->
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: REPORTAR ESTOY BIEN (Solo 3 campos) -->
+    <section id="tab-safe" class="tab-content">
+      <div class="form-container">
+        <div class="form-header">
+          <h2><i class="fa-solid fa-shield-heart" style="color: var(--accent-green);"></i> Avisa que estás a salvo</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Solo 3 datos para informarle a tu familia.</p>
+        </div>
+
+        <form id="formReportSafe">
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label for="safeName">1. Tu Nombre Completo *</label>
+            <input type="text" id="safeName" class="form-control" required placeholder="Ej: Camilo Restrepo">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label for="safePhone">2. Tu Teléfono de Contacto (o WhatsApp) *</label>
+            <input type="tel" id="safePhone" class="form-control" required placeholder="Ej: 310 123 4567">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label for="safeLocation">3. ¿Dónde te encuentras ahora? *</label>
+            <input type="text" id="safeLocation" class="form-control" required placeholder="Ej: Albergue Estadio Calarcá, Barrio Granada Armenia">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label>Ubicación GPS (Opcional - 1 solo toque)</label>
+            <div style="display: flex; gap: 10px;">
+              <input type="text" id="safeCoords" class="form-control" readonly placeholder="Presiona el botón para enviar tu GPS exacto">
+              <button type="button" class="btn btn-secondary" id="btnGetLocation">
+                <i class="fa-solid fa-location-crosshairs"></i> Mi GPS
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-success" style="width: 100%; padding: 16px; justify-content: center; font-size: 1.1rem;">
+            <i class="fa-solid fa-paper-plane"></i> Publicar Mi Reporte "Estoy Bien"
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: BUSCAR A ALGUIEN / DESAPARECIDO (Solo 3 campos) -->
+    <section id="tab-report" class="tab-content">
+      <div class="form-container">
+        <div class="form-header">
+          <h2><i class="fa-solid fa-user-plus" style="color: var(--accent-red);"></i> Registrar Persona Desaparecida</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Registra a quien buscas para que los rescatistas lo sepan.</p>
+        </div>
+
+        <form id="formReportMissing" enctype="multipart/form-data">
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label for="missingName">1. Nombre Completo de la Persona Buscada *</label>
+            <input type="text" id="missingName" class="form-control" required placeholder="Ej: María Elena Morales">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label for="missingCity">2. Última Ciudad / Barrio Donde se Vio *</label>
+            <input type="text" id="missingCity" class="form-control" required placeholder="Ej: Armenia, Centro Comercial Cielos Abiertos">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label for="missingContactPhone">3. Tu Teléfono de Contacto (Quien lo busca) *</label>
+            <input type="tel" id="missingContactPhone" class="form-control" required placeholder="Ej: 300 987 6543">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label for="missingDesc">4. Detalles / Ropa que llevaba (Opcional)</label>
+            <textarea id="missingDesc" class="form-control" placeholder="Ej: Camiseta azul, gorra negra, mide 1.70m"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; padding: 16px; justify-content: center; font-size: 1.1rem;">
+            <i class="fa-solid fa-check"></i> Publicar Registro de Búsqueda
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: MAPA & LINEAS DE EMERGENCIA -->
+    <section id="tab-map" class="tab-content">
+      <div style="margin-bottom: 16px;">
+        <h2>Líneas de Emergencia en Colombia</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 10px;">
+          <a href="tel:132" class="btn btn-secondary" style="justify-content: center; padding: 12px; font-size: 1rem;"><i class="fa-solid fa-phone" style="color: var(--accent-red);"></i> Cruz Roja: 132</a>
+          <a href="tel:144" class="btn btn-secondary" style="justify-content: center; padding: 12px; font-size: 1rem;"><i class="fa-solid fa-phone" style="color: var(--accent-red);"></i> Defensa Civil: 144</a>
+          <a href="tel:119" class="btn btn-secondary" style="justify-content: center; padding: 12px; font-size: 1rem;"><i class="fa-solid fa-phone" style="color: var(--accent-red);"></i> Bomberos: 119</a>
+          <a href="tel:123" class="btn btn-secondary" style="justify-content: center; padding: 12px; font-size: 1rem;"><i class="fa-solid fa-phone" style="color: var(--accent-red);"></i> Policía / UNGRD: 123</a>
+        </div>
+      </div>
+
+      <div class="map-layout" style="height: 480px;">
+        <div id="map"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DETALLES -->
+  <div class="modal-overlay" id="personModal">
+    <div class="modal-content">
+      <button class="close-modal" id="btnCloseModal">&times;</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

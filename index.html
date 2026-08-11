@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOS Colombia Terremoto - Red de Búsqueda y Ubicación de Personas</title>
+  <meta name="description" content="Plataforma de emergencia para registrar personas desaparecidas, transmitir estado de salud fe de vida ('Estoy a Salvo'), ubicación GPS y consultar albergues tras el terremoto en Colombia.">
+  
+  <!-- Hojas de Estilos y Fuentes -->
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <!-- Iconos FontAwesome & Lucide -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- Barra de Alerta Sismológica -->
+  <div class="alert-bar">
+    <div class="pulse-dot"></div>
+    <span><strong>ALERTA SISMO EN COLOMBIA:</strong> Sistema de respuesta rápida activado. Reporta tu ubicación o busca a tus seres queridos aquí.</span>
+  </div>
+
+  <!-- Encabezado Principal -->
+  <header class="main-header">
+    <div class="header-container">
+      <a href="#" class="logo-group" id="logoLink">
+        <div class="logo-icon"><i class="fa-solid fa-hand-holding-heart"></i></div>
+        <div class="logo-text">
+          <h1>SOS <span>COLOMBIA</span></h1>
+          <p>Localización & Auxilio Terremoto</p>
+        </div>
+      </a>
+
+      <nav class="nav-tabs">
+        <button class="tab-btn active" data-tab="tab-search">
+          <i class="fa-solid fa-magnifying-glass"></i> Buscador
+        </button>
+        <button class="tab-btn" data-tab="tab-map">
+          <i class="fa-solid fa-map-location-dot"></i> Mapa de Crisis
+        </button>
+        <button class="tab-btn" data-tab="tab-safe">
+          <i class="fa-solid fa-shield-heart"></i> Estoy Bien / Mi Ubicación
+        </button>
+        <button class="tab-btn" data-tab="tab-report">
+          <i class="fa-solid fa-user-plus"></i> Registrar Desaparecido
+        </button>
+        <button class="tab-btn" data-tab="tab-directory">
+          <i class="fa-solid fa-phone-volume"></i> Emergencias & Albergues
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="btn btn-secondary" id="btnExportData" title="Exportar base de datos para rescate">
+          <i class="fa-solid fa-download"></i> Exportar Datos
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal de la App -->
+  <main class="app-container">
+
+    <!-- PESTAÑA 1: BUSCADOR DE PERSONAS -->
+    <section id="tab-search" class="tab-content active">
+      <!-- Hero Principal -->
+      <div class="hero-banner">
+        <div class="hero-text">
+          <h2>Red Nacional de Búsqueda de Personas</h2>
+          <p>Ingresa el nombre o número de documento de la persona que estás buscando o consulta quiénes se han reportado a salvo en albergues y centros médicos de Colombia.</p>
+          <div class="hero-stats">
+            <div class="stat-pill">
+              <span class="num" id="statMissingCount">0</span>
+              <span class="label">Desaparecidos</span>
+            </div>
+            <div class="stat-pill">
+              <span class="num" id="statSafeCount" style="color: var(--accent-green);">0</span>
+              <span class="label">A Salvo</span>
+            </div>
+            <div class="stat-pill">
+              <span class="num" id="statRescueCount" style="color: var(--accent-red);">0</span>
+              <span class="label">Peticiones Auxilio</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-actions-card">
+          <h3>¿Afectado por el sismo?</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Informa rápidamente a tu familia que te encuentras a salvo o envía tus coordenadas.</p>
+          <button class="btn btn-success" onclick="switchTab('tab-safe')">
+            <i class="fa-solid fa-location-dot"></i> Reportar "Estoy Bien"
+          </button>
+          <button class="btn btn-primary" onclick="switchTab('tab-report')">
+            <i class="fa-solid fa-user-plus"></i> Registrar a Alguien
+          </button>
+        </div>
+      </div>
+
+      <!-- Buscador y Filtros -->
+      <div class="search-filter-section">
+        <div class="search-input-wrapper">
+          <i class="fa-solid fa-search"></i>
+          <input type="text" id="searchInput" class="search-input" placeholder="Buscar por Nombre Completo, Documento ID, Ciudad o Barrio...">
+        </div>
+
+        <div class="filters-row">
+          <div class="filter-pills">
+            <button class="filter-btn active" data-filter="all">Todos los Registros</button>
+            <button class="filter-btn" data-filter="missing">Desaparecidos</button>
+            <button class="filter-btn" data-filter="safe">A Salvo / Albergue</button>
+            <button class="filter-btn" data-filter="rescue">Requiere Rescate</button>
+            <button class="filter-btn" data-filter="injured">En Hospital</button>
+          </div>
+
+          <div>
+            <select id="deptSelect" class="select-box">
+              <option value="all">Todos los Departamentos</option>
+              <option value="Quindío">Quindío</option>
+              <option value="Risaralda">Risaralda</option>
+              <option value="Caldas">Caldas</option>
+              <option value="Valle del Cauca">Valle del Cauca</option>
+              <option value="Santander">Santander</option>
+              <option value="Bogotá D.C.">Bogotá D.C.</option>
+              <option value="Nariño">Nariño</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grilla de Tarjetas -->
+      <div class="cards-grid" id="personsGrid">
+        <!-- Renderizado dinámico mediante JavaScript -->
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: MAPA INTERACTIVO DE CRISIS -->
+    <section id="tab-map" class="tab-content">
+      <div style="margin-bottom: 16px;">
+        <h2>Mapa Interactivo de Emergencia y Rescate</h2>
+        <p style="color: var(--text-muted);">Visualiza las ubicaciones reportadas de fe de vida, peticiones de auxilio y centros de acopio/albergues en tiempo real.</p>
+      </div>
+
+      <div class="map-layout">
+        <div id="map"></div>
+        <div class="map-sidebar">
+          <h3>Convenciones del Mapa</h3>
+          <div class="legend-list">
+            <div class="legend-item">
+              <div class="legend-dot dot-red"></div>
+              <span><strong>Rojo:</strong> Requiere Rescate Urgente / Atrapados</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot dot-yellow"></div>
+              <span><strong>Amarillo:</strong> Persona Desaparecida</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot dot-green"></div>
+              <span><strong>Verde:</strong> Persona A Salvo / En Albergue</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot dot-blue"></div>
+              <span><strong>Azul:</strong> Albergue Oficial / Hospital</span>
+            </div>
+          </div>
+          <hr style="border-color: var(--border-color); margin: 10px 0;">
+          <h4>Filtros Rápidos del Mapa</h4>
+          <button class="btn btn-secondary" onclick="renderMapMarkers('all')">Ver Todos los Puntos</button>
+          <button class="btn btn-secondary" onclick="renderMapMarkers('rescue')">Solo Peticiones de Rescate</button>
+          <button class="btn btn-secondary" onclick="renderMapMarkers('shelter')">Solo Albergues</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: REPORTAR ESTOY BIEN / ENVIAR UBICACION GPS -->
+    <section id="tab-safe" class="tab-content">
+      <div class="form-container">
+        <div class="form-header">
+          <h2><i class="fa-solid fa-shield-heart" style="color: var(--accent-green);"></i> Reportar "Estoy Bien" / Transmitir Estado</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">Usa este formulario para informarle a tus seres queridos y autoridades que estás bien o en qué punto te encuentras.</p>
+        </div>
+
+        <form id="formReportSafe">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="safeName">Nombre Completo *</label>
+              <input type="text" id="safeName" class="form-control" required placeholder="Ej: Juan Pablo Gómez">
+            </div>
+
+            <div class="form-group">
+              <label for="safeDoc">Número de Cédula / Documento</label>
+              <input type="text" id="safeDoc" class="form-control" placeholder="Ej: 1094827361">
+            </div>
+
+            <div class="form-group">
+              <label for="safeStatus">Tu Estado Actual *</label>
+              <select id="safeStatus" class="form-control" required>
+                <option value="safe">A salvo en Albergue / Casa de Familiar</option>
+                <option value="injured">En Centro Médico / Herido Leve</option>
+                <option value="rescue">¡NECESITO RESCATE / ATRAPADO!</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="safePhone">Teléfono de Contacto Directo</label>
+              <input type="tel" id="safePhone" class="form-control" placeholder="Ej: 3101234567">
+            </div>
+
+            <div class="form-group">
+              <label for="safeCity">Ciudad / Municipio *</label>
+              <input type="text" id="safeCity" class="form-control" required placeholder="Ej: Calarcá, Armenia, Pereira">
+            </div>
+
+            <div class="form-group">
+              <label for="safeDept">Departamento *</label>
+              <input type="text" id="safeDept" class="form-control" required placeholder="Ej: Quindío">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="safeLocation">Lugar / Barrio / Albergue Exacto *</label>
+              <input type="text" id="safeLocation" class="form-control" required placeholder="Ej: Albergue Estadio Municipal, Grada Norte">
+            </div>
+
+            <div class="form-group full-width">
+              <label>Coordenadas GPS (Opcional - Captura automática)</label>
+              <div style="display: flex; gap: 10px;">
+                <input type="text" id="safeCoords" class="form-control" readonly placeholder="Latitud, Longitud (Presiona el botón)">
+                <button type="button" class="btn btn-secondary" id="btnGetLocation">
+                  <i class="fa-solid fa-location-crosshairs"></i> Obtener GPS
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="safeNotes">Mensaje o Nota Personal para tus Familiares</label>
+              <textarea id="safeNotes" class="form-control" placeholder="Ej: Estoy con los niños en el albergue, todos sanos. No tengo mucha batería."></textarea>
+            </div>
+          </div>
+
+          <div style="margin-top: 24px; text-align: right;">
+            <button type="submit" class="btn btn-success" style="width: 100%; justify-content: center; font-size: 1.05rem;">
+              <i class="fa-solid fa-paper-plane"></i> Publicar Mi Reporte de Fe de Vida
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: REGISTRAR PERSONA DESAPARECIDA -->
+    <section id="tab-report" class="tab-content">
+      <div class="form-container">
+        <div class="form-header">
+          <h2><i class="fa-solid fa-user-plus" style="color: var(--accent-red);"></i> Registrar Persona Desaparecida</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">Ingresa los datos del familiar o conocido que estás buscando para que la comunidad y grupos de rescate tengan conocimiento.</p>
+        </div>
+
+        <form id="formReportMissing">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="missingName">Nombre Completo del Desaparecido *</label>
+              <input type="text" id="missingName" class="form-control" required placeholder="Ej: Camilo Andrés Morales">
+            </div>
+
+            <div class="form-group">
+              <label for="missingDoc">Documento de Identidad (si lo conoce)</label>
+              <input type="text" id="missingDoc" class="form-control" placeholder="Ej: 1088456789">
+            </div>
+
+            <div class="form-group">
+              <label for="missingAge">Edad Aproximada</label>
+              <input type="number" id="missingAge" class="form-control" placeholder="Ej: 29">
+            </div>
+
+            <div class="form-group">
+              <label for="missingCity">Ciudad / Municipio Donde se Vio Último *</label>
+              <input type="text" id="missingCity" class="form-control" required placeholder="Ej: Armenia">
+            </div>
+
+            <div class="form-group">
+              <label for="missingDept">Departamento *</label>
+              <input type="text" id="missingDept" class="form-control" required placeholder="Ej: Quindío">
+            </div>
+
+            <div class="form-group">
+              <label for="missingContactName">Nombre de Quien lo Busca *</label>
+              <input type="text" id="missingContactName" class="form-control" required placeholder="Ej: María Morales (Madre)">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="missingContactPhone">Teléfono de Contacto de Emergencia *</label>
+              <input type="tel" id="missingContactPhone" class="form-control" required placeholder="Ej: +57 300 987 6543">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="missingLastLoc">Última Ubicación Conocida o Dirección Exacta *</label>
+              <input type="text" id="missingLastLoc" class="form-control" required placeholder="Ej: Se encontraba en el Centro Comercial Cielos Abiertos al momento del sismo.">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="missingDesc">Descripción Física / Ropa que Llevaba</label>
+              <textarea id="missingDesc" class="form-control" placeholder="Ej: Camiseta blanca, gorra negra, mide 1.75m. Tatuaje de un ave en el brazo derecho."></textarea>
+            </div>
+
+            <div class="form-group full-width">
+              <label>Fotografía (Subir o pegar URL)</label>
+              <input type="file" id="missingPhotoFile" accept="image/*" style="display: none;">
+              <div class="photo-preview-box" id="photoDropArea" onclick="document.getElementById('missingPhotoFile').click();">
+                <i class="fa-solid fa-camera" style="font-size: 2rem;"></i>
+                <span>Haz clic aquí para seleccionar una foto de tu dispositivo</span>
+              </div>
+              <input type="url" id="missingPhotoUrl" class="form-control" style="margin-top: 8px;" placeholder="O pega un enlace de imagen directa (HTTP/HTTPS)">
+            </div>
+          </div>
+
+          <div style="margin-top: 24px; text-align: right;">
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; font-size: 1.05rem;">
+              <i class="fa-solid fa-check"></i> Publicar Registro de Búsqueda
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 5: DIRECTORIO DE EMERGENCIAS Y ALBERGUES -->
+    <section id="tab-directory" class="tab-content">
+      <h2 style="margin-bottom: 16px;">Directorio Oficial de Emergencia en Colombia</h2>
+      
+      <div class="emergency-grid">
+        <div class="emergency-card">
+          <h3>Cruz Roja Colombiana</h3>
+          <p>Atención médica, búsqueda de familiares y rescate.</p>
+          <a href="tel:132" class="phone-num"><i class="fa-solid fa-phone"></i> 132</a>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Gratuito desde cualquier móvil</span>
+        </div>
+
+        <div class="emergency-card">
+          <h3>Defensa Civil Colombiana</h3>
+          <p>Auxilio, evacuación y rescate de emergencias sismológicas.</p>
+          <a href="tel:144" class="phone-num"><i class="fa-solid fa-phone"></i> 144</a>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Línea Nacional 24/7</span>
+        </div>
+
+        <div class="emergency-card">
+          <h3>Cuerpo de Bomberos</h3>
+          <p>Atención de colapsos estructurales e incendios.</p>
+          <a href="tel:119" class="phone-num"><i class="fa-solid fa-phone"></i> 119</a>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Emergencia Inmediata</span>
+        </div>
+
+        <div class="emergency-card">
+          <h3>Policía Nacional / Emergencias</h3>
+          <p>Seguridad, orden público y canalización de auxilio.</p>
+          <a href="tel:123" class="phone-num"><i class="fa-solid fa-phone"></i> 123</a>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Línea Única Nacional</span>
+        </div>
+      </div>
+
+      <h2 style="margin-top: 32px; margin-bottom: 16px;">Canales Oficiales de Búsqueda — Terremoto 10 de Agosto 2026</h2>
+      <div class="emergency-grid">
+        <div class="emergency-card">
+          <h3>Cruz Roja Colombiana — Restablecimiento de Vínculos Familiares</h3>
+          <p>Búsqueda y reconexión con familiares de los que perdió contacto tras el sismo.</p>
+          <a href="https://wa.me/573212139525" target="_blank" rel="noopener" class="phone-num"><i class="fa-brands fa-whatsapp"></i> WhatsApp +57 321 213 9525</a>
+          <a href="mailto:rcf@cruzrojacolombiana.org" style="display:block; font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">rcf@cruzrojacolombiana.org</a>
+        </div>
+
+        <div class="emergency-card">
+          <h3>Alcaldía de Cali — Gestión del Riesgo</h3>
+          <p>Reporte oficial de desaparecidos: envíe foto, ubicación/coordenadas y un teléfono de seguimiento.</p>
+          <a href="https://wa.me/573102299708" target="_blank" rel="noopener" class="phone-num"><i class="fa-brands fa-whatsapp"></i> WhatsApp 310 229 9708</a>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Secretaría de Gestión del Riesgo</span>
+        </div>
+
+        <div class="emergency-card">
+          <h3>Colombia Te Busca</h3>
+          <p>Plataforma ciudadana donde las familias publican y consultan reportes de personas buscadas.</p>
+          <a href="https://www.colombiatebusca.com" target="_blank" rel="noopener" class="phone-num"><i class="fa-solid fa-arrow-up-right-from-square"></i> colombiatebusca.com</a>
+        </div>
+      </div>
+
+      <h2 style="margin-top: 32px; margin-bottom: 16px;">Albergues y Puntos de Ayuda Oficiales</h2>
+      <div class="cards-grid" id="sheltersGrid">
+        <!-- Carga dinámica de albergues -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DE DETALLE DE PERSONA -->
+  <div class="modal-overlay" id="personModal">
+    <div class="modal-content">
+      <button class="close-modal" id="btnCloseModal">&times;</button>
+      <div id="modalBody">
+        <!-- Renderizado dinámico -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICACIONES -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Pie de Página -->
+  <footer>
+    <p><strong>SOS Colombia Terremoto</strong> — Sistema Ciudadano e Interinstitucional de Respuesta Rápida y Localización de Personas.</p>
+    <p style="margin-top: 6px; font-size: 0.8rem;">En caso de rescate urgente sin conexión, acérquese al puesto de mando unificado (PMU) más cercano.</p>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
