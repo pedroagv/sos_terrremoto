@@ -204,6 +204,15 @@ def get_person_detail(person_id):
 
     return jsonify(dict(row))
 
+@app.route('/api/persons/<person_id>', methods=['DELETE'])
+def delete_person(person_id):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute('DELETE FROM persons WHERE id = ?', (person_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({'success': True, 'message': 'Registro eliminado correctamente'})
+
 @app.route('/api/shelters', methods=['GET'])
 def get_shelters():
     conn = get_db()
