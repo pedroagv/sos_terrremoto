@@ -205,6 +205,7 @@ def get_person_detail(person_id):
     return jsonify(dict(row))
 
 @app.route('/api/persons/<person_id>', methods=['DELETE'])
+@app.route('/api/persons/<person_id>/delete', methods=['POST', 'GET'])
 def delete_person(person_id):
     conn = get_db()
     cursor = conn.cursor()
