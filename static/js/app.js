@@ -388,30 +388,33 @@ function setupFormHandlers() {
     });
   }
 
-  // Form 1: Desaparecido (Simplificado)
+  // Form 1: Desaparecido (Simplificado con Foto Opcional)
   const formMissing = document.getElementById('formReportMissing');
   if (formMissing) {
     formMissing.addEventListener('submit', async (e) => {
       e.preventDefault();
       
       const cityLoc = document.getElementById('missingCity').value.trim();
-      const bodyData = {
-        fullName: document.getElementById('missingName').value.trim(),
-        city: cityLoc.split(',')[0] || cityLoc,
-        department: 'Colombia',
-        type: 'missing',
-        statusText: 'Desaparecido',
-        lastLocation: cityLoc,
-        description: document.getElementById('missingDesc') ? document.getElementById('missingDesc').value.trim() : '',
-        contactName: 'Familiar que busca',
-        contactPhone: document.getElementById('missingContactPhone').value.trim()
-      };
+      const formData = new FormData();
+      formData.append('fullName', document.getElementById('missingName').value.trim());
+      formData.append('city', cityLoc.split(',')[0] || cityLoc);
+      formData.append('department', 'Colombia');
+      formData.append('type', 'missing');
+      formData.append('statusText', 'Desaparecido');
+      formData.append('lastLocation', cityLoc);
+      formData.append('description', document.getElementById('missingDesc') ? document.getElementById('missingDesc').value.trim() : '');
+      formData.append('contactName', 'Familiar que busca');
+      formData.append('contactPhone', document.getElementById('missingContactPhone').value.trim());
+
+      const photoInput = document.getElementById('missingPhotoFile');
+      if (photoInput && photoInput.files[0]) {
+        formData.append('photo_file', photoInput.files[0]);
+      }
 
       try {
         const res = await fetch('/api/persons', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(bodyData)
+          body: formData
         });
         const result = await res.json();
         if (result.success) {
@@ -429,7 +432,7 @@ function setupFormHandlers() {
     });
   }
 
-  // Form 2: Estoy Bien (Simplificado)
+  // Form 2: Estoy Bien (Simplificado con Foto Opcional)
   const formSafe = document.getElementById('formReportSafe');
   if (formSafe) {
     formSafe.addEventListener('submit', async (e) => {
@@ -444,24 +447,27 @@ function setupFormHandlers() {
         lng = parseFloat(parts[1]);
       }
 
-      const bodyData = {
-        fullName: document.getElementById('safeName').value.trim(),
-        type: 'safe',
-        statusText: 'A salvo',
-        city: locInput.split(',')[0] || 'Zona afectada',
-        department: 'Colombia',
-        lastLocation: locInput,
-        contactPhone: document.getElementById('safePhone').value.trim(),
-        contactName: document.getElementById('safeName').value.trim(),
-        lat: lat,
-        lng: lng
-      };
+      const formData = new FormData();
+      formData.append('fullName', document.getElementById('safeName').value.trim());
+      formData.append('type', 'safe');
+      formData.append('statusText', 'A salvo');
+      formData.append('city', locInput.split(',')[0] || 'Zona afectada');
+      formData.append('department', 'Colombia');
+      formData.append('lastLocation', locInput);
+      formData.append('contactPhone', document.getElementById('safePhone').value.trim());
+      formData.append('contactName', document.getElementById('safeName').value.trim());
+      if (lat) formData.append('lat', lat);
+      if (lng) formData.append('lng', lng);
+
+      const safePhotoInput = document.getElementById('safePhotoFile');
+      if (safePhotoInput && safePhotoInput.files[0]) {
+        formData.append('photo_file', safePhotoInput.files[0]);
+      }
 
       try {
         const res = await fetch('/api/persons', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(bodyData)
+          body: formData
         });
         const result = await res.json();
         if (result.success) {
