@@ -827,30 +827,83 @@ footer {
   margin-top: 40px;
 }
 
-/* Responsivo */
+/* Responsivo para Celulares y Tablets */
 @media (max-width: 900px) {
+  .main-header {
+    padding: 10px 12px;
+  }
+
+  .header-container {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .logo-group {
+    justify-content: center;
+  }
+
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    width: 100%;
+    background: rgba(30, 41, 59, 0.9);
+    padding: 6px;
+  }
+
+  .tab-btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    padding: 10px 6px;
+    font-size: 0.8rem;
+    white-space: normal;
+    line-height: 1.2;
+    border-radius: var(--radius-sm);
+  }
+
+  .tab-btn i {
+    font-size: 0.9rem;
+  }
+
   .hero-banner {
     grid-template-columns: 1fr;
+    padding: 20px;
   }
+
   .map-layout {
     grid-template-columns: 1fr;
     height: auto;
   }
+
   #map {
-    height: 400px;
+    height: 380px;
   }
+
   .form-grid {
     grid-template-columns: 1fr;
   }
+
   .form-group.full-width {
     grid-column: span 1;
   }
-  .header-container {
-    flex-direction: column;
-    align-items: stretch;
+
+  .form-container {
+    padding: 20px 16px;
   }
+}
+
+@media (max-width: 480px) {
   .nav-tabs {
-    overflow-x: auto;
-    white-space: nowrap;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+  }
+
+  .tab-btn {
+    font-size: 0.76rem;
+    padding: 8px 4px;
+    flex-direction: column;
+    gap: 4px;
   }
 }
